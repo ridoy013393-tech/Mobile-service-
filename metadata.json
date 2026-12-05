@@ -1,0 +1,6 @@
+{
+  "name": "Mobile Repair Academy",
+  "description": "Bilingual (Bengali & English) Native Android Mobile Hardware Repair Learning Academy with PDF Reader, IC Database, Electronics Calculators, Quizzes, Offline Room Storage, and Firebase Cloud Sync.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

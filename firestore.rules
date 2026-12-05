@@ -1,0 +1,327 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Global safety net: deny everything by default
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // --- GLOBAL HELPERS ---
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isAdmin() {
+      return isSignedIn() && (
+        (request.auth.token.email == 'mehedi0169019@gmail.com' &&
+         request.auth.token.email_verified == true) ||
+        exists(/databases/$(database)/documents/admins/$(request.auth.uid))
+      );
+    }
+
+    // --- VALIDATION HELPERS ---
+    function isValidUserProgress(data, userId) {
+      return data.userId is string && data.userId == userId &&
+             data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 100 &&
+             data.language is string && data.language in ['bn', 'en'] &&
+             data.totalStudySeconds is int && data.totalStudySeconds >= 0 && data.totalStudySeconds <= 100000000 &&
+             data.completedLessonIds is list && data.completedLessonIds.size() <= 500 &&
+             (data.completedLessonIds.size() == 0 || data.completedLessonIds[0] is string) &&
+             data.bookmarkedLessonIds is list && data.bookmarkedLessonIds.size() <= 500 &&
+             (data.bookmarkedLessonIds.size() == 0 || data.bookmarkedLessonIds[0] is string) &&
+             data.createdAt is timestamp && data.createdAt <= request.time &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidCloudNote(data, userId) {
+      return data.userId is string && data.userId == userId &&
+             data.title is string && data.title.size() >= 1 && data.title.size() <= 200 &&
+             data.content is string && data.content.size() >= 1 && data.content.size() <= 10000 &&
+             (!('linkedLessonId' in data) || (data.linkedLessonId is string && data.linkedLessonId.size() <= 128)) &&
+             (!('linkedPageNumber' in data) || (data.linkedPageNumber is int && data.linkedPageNumber >= 1 && data.linkedPageNumber <= 1000)) &&
+             data.createdAt is timestamp && data.createdAt <= request.time &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidPdfBookmark(data, userId) {
+      return data.userId is string && data.userId == userId &&
+             data.pdfId is string && data.pdfId.size() >= 1 && data.pdfId.size() <= 128 &&
+             data.pageNumber is int && data.pageNumber >= 1 && data.pageNumber <= 2000 &&
+             data.label is string && data.label.size() >= 1 && data.label.size() <= 200 &&
+             data.favorite is bool &&
+             data.createdAt is timestamp && data.createdAt <= request.time &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidQuizAttempt(data, userId) {
+      return data.userId is string && data.userId == userId &&
+             data.courseId is string && data.courseId.size() >= 1 && data.courseId.size() <= 128 &&
+             data.courseTitle is string && data.courseTitle.size() >= 1 && data.courseTitle.size() <= 200 &&
+             data.score is int && data.score >= 0 && data.score <= 500 &&
+             data.totalQuestions is int && data.totalQuestions >= 1 && data.totalQuestions <= 500 &&
+             data.durationSeconds is int && data.durationSeconds >= 0 && data.durationSeconds <= 86400 &&
+             data.createdAt is timestamp && data.createdAt <= request.time;
+    }
+
+    function isValidCourse(data) {
+      return data.orderIndex is int && data.orderIndex >= 0 && data.orderIndex <= 1000 &&
+             data.level is string && data.level in ['BASIC', 'HARDWARE', 'BOARD_LEVEL'] &&
+             data.titleBn is string && data.titleBn.size() >= 1 && data.titleBn.size() <= 200 &&
+             data.titleEn is string && data.titleEn.size() >= 1 && data.titleEn.size() <= 200 &&
+             data.descriptionBn is string && data.descriptionBn.size() <= 2000 &&
+             data.descriptionEn is string && data.descriptionEn.size() <= 2000 &&
+             (!('iconKey' in data) || (data.iconKey is string && data.iconKey.size() <= 64)) &&
+             (!('pdfStartPage' in data) || (data.pdfStartPage is int && data.pdfStartPage >= 1 && data.pdfStartPage <= 2000)) &&
+             (!('pdfEndPage' in data) || (data.pdfEndPage is int && data.pdfEndPage >= 1 && data.pdfEndPage <= 2000)) &&
+             (!('hasSafetyWarning' in data) || data.hasSafetyWarning is bool) &&
+             (!('safetyNoticeBn' in data) || (data.safetyNoticeBn is string && data.safetyNoticeBn.size() <= 1000)) &&
+             (!('safetyNoticeEn' in data) || (data.safetyNoticeEn is string && data.safetyNoticeEn.size() <= 1000)) &&
+             (!('sourceType' in data) || (data.sourceType is string && data.sourceType in ['PDF_CORE', 'ADDITIONAL_KNOWLEDGE', 'CLOUD_PUBLISHED'])) &&
+             data.published is bool &&
+             data.createdBy is string && data.createdBy.size() >= 1 && data.createdBy.size() <= 128 &&
+             data.createdAt is timestamp && data.createdAt <= request.time &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidLesson(data) {
+      return data.courseId is string && data.courseId.size() >= 1 && data.courseId.size() <= 128 &&
+             data.orderIndex is int && data.orderIndex >= 0 && data.orderIndex <= 5000 &&
+             data.chapterNumber is string && data.chapterNumber.size() >= 1 && data.chapterNumber.size() <= 40 &&
+             data.titleBn is string && data.titleBn.size() >= 1 && data.titleBn.size() <= 250 &&
+             data.titleEn is string && data.titleEn.size() >= 1 && data.titleEn.size() <= 250 &&
+             (!('summaryBn' in data) || (data.summaryBn is string && data.summaryBn.size() <= 1000)) &&
+             (!('summaryEn' in data) || (data.summaryEn is string && data.summaryEn.size() <= 1000)) &&
+             data.explanationBn is string && data.explanationBn.size() >= 1 && data.explanationBn.size() <= 20000 &&
+             data.explanationEn is string && data.explanationEn.size() >= 1 && data.explanationEn.size() <= 20000 &&
+             (!('technicalTerms' in data) || (data.technicalTerms is string && data.technicalTerms.size() <= 1000)) &&
+             (!('importantNotesBn' in data) || (data.importantNotesBn is string && data.importantNotesBn.size() <= 3000)) &&
+             (!('importantNotesEn' in data) || (data.importantNotesEn is string && data.importantNotesEn.size() <= 3000)) &&
+             (!('diagramType' in data) || (data.diagramType is string && data.diagramType.size() <= 64)) &&
+             data.pdfPageNumber is int && data.pdfPageNumber >= 1 && data.pdfPageNumber <= 2000 &&
+             (!('hasSafetyWarning' in data) || data.hasSafetyWarning is bool) &&
+             (!('safetyWarningBn' in data) || (data.safetyWarningBn is string && data.safetyWarningBn.size() <= 1000)) &&
+             (!('safetyWarningEn' in data) || (data.safetyWarningEn is string && data.safetyWarningEn.size() <= 1000)) &&
+             (!('sourceType' in data) || (data.sourceType is string && data.sourceType in ['PDF_CORE', 'ADDITIONAL_KNOWLEDGE', 'CLOUD_PUBLISHED'])) &&
+             (!('featured' in data) || data.featured is bool) &&
+             data.published is bool &&
+             data.createdBy is string && data.createdBy.size() >= 1 && data.createdBy.size() <= 128 &&
+             data.createdAt is timestamp && data.createdAt <= request.time &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidQuizQuestion(data) {
+      return data.courseId is string && data.courseId.size() >= 1 && data.courseId.size() <= 128 &&
+             data.questionBn is string && data.questionBn.size() >= 1 && data.questionBn.size() <= 1000 &&
+             data.questionEn is string && data.questionEn.size() >= 1 && data.questionEn.size() <= 1000 &&
+             data.optionA is string && data.optionA.size() >= 1 && data.optionA.size() <= 500 &&
+             data.optionB is string && data.optionB.size() >= 1 && data.optionB.size() <= 500 &&
+             data.optionC is string && data.optionC.size() >= 1 && data.optionC.size() <= 500 &&
+             data.optionD is string && data.optionD.size() >= 1 && data.optionD.size() <= 500 &&
+             data.correctIndex is int && data.correctIndex >= 0 && data.correctIndex <= 3 &&
+             (!('explanationBn' in data) || (data.explanationBn is string && data.explanationBn.size() <= 2000)) &&
+             (!('explanationEn' in data) || (data.explanationEn is string && data.explanationEn.size() <= 2000)) &&
+             (!('sourceType' in data) || (data.sourceType is string && data.sourceType in ['PDF_CORE', 'ADDITIONAL_KNOWLEDGE', 'CLOUD_PUBLISHED'])) &&
+             (!('referencePage' in data) || (data.referencePage is int && data.referencePage >= 1 && data.referencePage <= 2000)) &&
+             data.published is bool &&
+             data.createdBy is string && data.createdBy.size() >= 1 && data.createdBy.size() <= 128 &&
+             data.createdAt is timestamp && data.createdAt <= request.time &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidAnnouncement(data) {
+      return data.titleBn is string && data.titleBn.size() >= 1 && data.titleBn.size() <= 200 &&
+             data.titleEn is string && data.titleEn.size() >= 1 && data.titleEn.size() <= 200 &&
+             data.bodyBn is string && data.bodyBn.size() >= 1 && data.bodyBn.size() <= 5000 &&
+             data.bodyEn is string && data.bodyEn.size() >= 1 && data.bodyEn.size() <= 5000 &&
+             (!('appVersion' in data) || (data.appVersion is string && data.appVersion.size() <= 50)) &&
+             (!('pdfTitle' in data) || (data.pdfTitle is string && data.pdfTitle.size() <= 200)) &&
+             data.published is bool &&
+             data.createdBy is string && data.createdBy.size() >= 1 && data.createdBy.size() <= 128 &&
+             data.createdAt is timestamp && data.createdAt <= request.time &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    // --- ADMIN ROLE MARKER COLLECTION (Read own marker only; writes disabled from client) ---
+    match /admins/{adminUid} {
+      allow get: if isSignedIn() && request.auth.uid == adminUid && isValidId(adminUid);
+      allow list, create, update, delete: if false;
+    }
+
+    // --- USER-SCOPED PROGRESS, NOTES, BOOKMARKS & QUIZ ATTEMPTS ---
+    match /users/{userId} {
+      allow get: if isOwner(userId) && isValidId(userId);
+      allow list: if isOwner(userId);
+
+      allow create: if isOwner(userId) &&
+                       isValidId(userId) &&
+                       incoming().keys().hasAll(['userId', 'displayName', 'language', 'totalStudySeconds', 'completedLessonIds', 'bookmarkedLessonIds', 'createdAt', 'updatedAt']) &&
+                       incoming().keys().hasOnly(['userId', 'displayName', 'language', 'totalStudySeconds', 'completedLessonIds', 'bookmarkedLessonIds', 'createdAt', 'updatedAt']) &&
+                       isValidUserProgress(incoming(), userId);
+
+      allow update: if isOwner(userId) &&
+                       isValidId(userId) &&
+                       incoming().userId == existing().userId &&
+                       incoming().createdAt == existing().createdAt &&
+                       isValidUserProgress(incoming(), userId) &&
+                       incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'language', 'totalStudySeconds', 'completedLessonIds', 'bookmarkedLessonIds', 'updatedAt']);
+
+      allow delete: if isOwner(userId) && isValidId(userId);
+
+      match /notes/{noteId} {
+        allow get: if isOwner(userId) && isValidId(noteId);
+        allow list: if isOwner(userId);
+
+        allow create: if isOwner(userId) &&
+                         isValidId(noteId) &&
+                         incoming().keys().hasAll(['userId', 'title', 'content', 'createdAt', 'updatedAt']) &&
+                         incoming().keys().hasOnly(['userId', 'title', 'content', 'linkedLessonId', 'linkedPageNumber', 'createdAt', 'updatedAt']) &&
+                         isValidCloudNote(incoming(), userId);
+
+        allow update: if isOwner(userId) &&
+                         isValidId(noteId) &&
+                         incoming().userId == existing().userId &&
+                         incoming().createdAt == existing().createdAt &&
+                         isValidCloudNote(incoming(), userId) &&
+                         incoming().diff(existing()).affectedKeys().hasOnly(['title', 'content', 'linkedLessonId', 'linkedPageNumber', 'updatedAt']);
+
+        allow delete: if isOwner(userId) && isValidId(noteId);
+      }
+
+      match /pdf_bookmarks/{bookmarkId} {
+        allow get: if isOwner(userId) && isValidId(bookmarkId);
+        allow list: if isOwner(userId);
+
+        allow create: if isOwner(userId) &&
+                         isValidId(bookmarkId) &&
+                         incoming().keys().hasAll(['userId', 'pdfId', 'pageNumber', 'label', 'favorite', 'createdAt', 'updatedAt']) &&
+                         incoming().keys().hasOnly(['userId', 'pdfId', 'pageNumber', 'label', 'favorite', 'createdAt', 'updatedAt']) &&
+                         isValidPdfBookmark(incoming(), userId);
+
+        allow update: if isOwner(userId) &&
+                         isValidId(bookmarkId) &&
+                         incoming().userId == existing().userId &&
+                         incoming().createdAt == existing().createdAt &&
+                         isValidPdfBookmark(incoming(), userId) &&
+                         incoming().diff(existing()).affectedKeys().hasOnly(['pdfId', 'pageNumber', 'label', 'favorite', 'updatedAt']);
+
+        allow delete: if isOwner(userId) && isValidId(bookmarkId);
+      }
+
+      match /quiz_attempts/{attemptId} {
+        allow get: if isOwner(userId) && isValidId(attemptId);
+        allow list: if isOwner(userId);
+
+        allow create: if isOwner(userId) &&
+                         isValidId(attemptId) &&
+                         incoming().keys().hasAll(['userId', 'courseId', 'courseTitle', 'score', 'totalQuestions', 'durationSeconds', 'createdAt']) &&
+                         incoming().keys().hasOnly(['userId', 'courseId', 'courseTitle', 'score', 'totalQuestions', 'durationSeconds', 'createdAt']) &&
+                         isValidQuizAttempt(incoming(), userId);
+
+        allow update: if false;
+        allow delete: if isOwner(userId) && isValidId(attemptId);
+      }
+    }
+
+    // --- ADMIN-MANAGED CURRICULUM & ANNOUNCEMENTS ---
+    match /courses/{courseId} {
+      allow get: if isValidId(courseId) && (isAdmin() || (isSignedIn() && existing().published == true));
+      allow list: if isAdmin() || (isSignedIn() && existing().published == true);
+
+      allow create: if isAdmin() &&
+                       isValidId(courseId) &&
+                       incoming().createdBy == request.auth.uid &&
+                       incoming().keys().hasAll(['orderIndex', 'level', 'titleBn', 'titleEn', 'descriptionBn', 'descriptionEn', 'published', 'createdBy', 'createdAt', 'updatedAt']) &&
+                       incoming().keys().hasOnly(['orderIndex', 'level', 'titleBn', 'titleEn', 'descriptionBn', 'descriptionEn', 'iconKey', 'pdfStartPage', 'pdfEndPage', 'hasSafetyWarning', 'safetyNoticeBn', 'safetyNoticeEn', 'sourceType', 'published', 'createdBy', 'createdAt', 'updatedAt']) &&
+                       isValidCourse(incoming());
+
+      allow update: if isAdmin() &&
+                       isValidId(courseId) &&
+                       incoming().createdBy == existing().createdBy &&
+                       incoming().createdAt == existing().createdAt &&
+                       isValidCourse(incoming()) &&
+                       incoming().diff(existing()).affectedKeys().hasOnly(['orderIndex', 'level', 'titleBn', 'titleEn', 'descriptionBn', 'descriptionEn', 'iconKey', 'pdfStartPage', 'pdfEndPage', 'hasSafetyWarning', 'safetyNoticeBn', 'safetyNoticeEn', 'sourceType', 'published', 'updatedAt']);
+
+      allow delete: if isAdmin() && isValidId(courseId);
+    }
+
+    match /lessons/{lessonId} {
+      allow get: if isValidId(lessonId) && (isAdmin() || (isSignedIn() && existing().published == true));
+      allow list: if isAdmin() || (isSignedIn() && existing().published == true);
+
+      allow create: if isAdmin() &&
+                       isValidId(lessonId) &&
+                       incoming().createdBy == request.auth.uid &&
+                       incoming().keys().hasAll(['courseId', 'orderIndex', 'chapterNumber', 'titleBn', 'titleEn', 'explanationBn', 'explanationEn', 'pdfPageNumber', 'published', 'createdBy', 'createdAt', 'updatedAt']) &&
+                       incoming().keys().hasOnly(['courseId', 'orderIndex', 'chapterNumber', 'titleBn', 'titleEn', 'summaryBn', 'summaryEn', 'explanationBn', 'explanationEn', 'technicalTerms', 'importantNotesBn', 'importantNotesEn', 'diagramType', 'pdfPageNumber', 'hasSafetyWarning', 'safetyWarningBn', 'safetyWarningEn', 'sourceType', 'featured', 'published', 'createdBy', 'createdAt', 'updatedAt']) &&
+                       isValidLesson(incoming());
+
+      allow update: if isAdmin() &&
+                       isValidId(lessonId) &&
+                       incoming().createdBy == existing().createdBy &&
+                       incoming().createdAt == existing().createdAt &&
+                       isValidLesson(incoming()) &&
+                       incoming().diff(existing()).affectedKeys().hasOnly(['courseId', 'orderIndex', 'chapterNumber', 'titleBn', 'titleEn', 'summaryBn', 'summaryEn', 'explanationBn', 'explanationEn', 'technicalTerms', 'importantNotesBn', 'importantNotesEn', 'diagramType', 'pdfPageNumber', 'hasSafetyWarning', 'safetyWarningBn', 'safetyWarningEn', 'sourceType', 'featured', 'published', 'updatedAt']);
+
+      allow delete: if isAdmin() && isValidId(lessonId);
+    }
+
+    match /quizzes/{quizId} {
+      allow get: if isValidId(quizId) && (isAdmin() || (isSignedIn() && existing().published == true));
+      allow list: if isAdmin() || (isSignedIn() && existing().published == true);
+
+      allow create: if isAdmin() &&
+                       isValidId(quizId) &&
+                       incoming().createdBy == request.auth.uid &&
+                       incoming().keys().hasAll(['courseId', 'questionBn', 'questionEn', 'optionA', 'optionB', 'optionC', 'optionD', 'correctIndex', 'published', 'createdBy', 'createdAt', 'updatedAt']) &&
+                       incoming().keys().hasOnly(['courseId', 'questionBn', 'questionEn', 'optionA', 'optionB', 'optionC', 'optionD', 'correctIndex', 'explanationBn', 'explanationEn', 'sourceType', 'referencePage', 'published', 'createdBy', 'createdAt', 'updatedAt']) &&
+                       isValidQuizQuestion(incoming());
+
+      allow update: if isAdmin() &&
+                       isValidId(quizId) &&
+                       incoming().createdBy == existing().createdBy &&
+                       incoming().createdAt == existing().createdAt &&
+                       isValidQuizQuestion(incoming()) &&
+                       incoming().diff(existing()).affectedKeys().hasOnly(['courseId', 'questionBn', 'questionEn', 'optionA', 'optionB', 'optionC', 'optionD', 'correctIndex', 'explanationBn', 'explanationEn', 'sourceType', 'referencePage', 'published', 'updatedAt']);
+
+      allow delete: if isAdmin() && isValidId(quizId);
+    }
+
+    match /announcements/{announcementId} {
+      allow get: if isValidId(announcementId) && (isAdmin() || (isSignedIn() && existing().published == true));
+      allow list: if isAdmin() || (isSignedIn() && existing().published == true);
+
+      allow create: if isAdmin() &&
+                       isValidId(announcementId) &&
+                       incoming().createdBy == request.auth.uid &&
+                       incoming().keys().hasAll(['titleBn', 'titleEn', 'bodyBn', 'bodyEn', 'published', 'createdBy', 'createdAt', 'updatedAt']) &&
+                       incoming().keys().hasOnly(['titleBn', 'titleEn', 'bodyBn', 'bodyEn', 'appVersion', 'pdfTitle', 'published', 'createdBy', 'createdAt', 'updatedAt']) &&
+                       isValidAnnouncement(incoming());
+
+      allow update: if isAdmin() &&
+                       isValidId(announcementId) &&
+                       incoming().createdBy == existing().createdBy &&
+                       incoming().createdAt == existing().createdAt &&
+                       isValidAnnouncement(incoming()) &&
+                       incoming().diff(existing()).affectedKeys().hasOnly(['titleBn', 'titleEn', 'bodyBn', 'bodyEn', 'appVersion', 'pdfTitle', 'published', 'updatedAt']);
+
+      allow delete: if isAdmin() && isValidId(announcementId);
+    }
+  }
+}

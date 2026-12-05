@@ -1,0 +1,210 @@
+{
+  "entities": {
+    "UserProgress": {
+      "title": "UserProgress",
+      "description": "User-scoped learning progress, study time, completed lessons, and bookmarks synced to Firestore.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "description": "Firebase Auth UID of the owner" },
+        "displayName": { "type": "string", "description": "User display name" },
+        "language": { "type": "string", "description": "Preferred UI language code (bn or en)" },
+        "totalStudySeconds": { "type": "integer", "description": "Total accumulated study duration in seconds" },
+        "completedLessonIds": { "type": "array", "description": "Bounded list of completed lesson IDs" },
+        "bookmarkedLessonIds": { "type": "array", "description": "Bounded list of bookmarked lesson IDs" },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp on creation" },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Server timestamp on last update" }
+      },
+      "required": ["userId", "displayName", "language", "totalStudySeconds", "completedLessonIds", "bookmarkedLessonIds", "createdAt", "updatedAt"]
+    },
+    "CloudNote": {
+      "title": "CloudNote",
+      "description": "Personal study note authored by the user.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "title": { "type": "string" },
+        "content": { "type": "string" },
+        "linkedLessonId": { "type": "string" },
+        "linkedPageNumber": { "type": "integer" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "title", "content", "createdAt", "updatedAt"]
+    },
+    "CloudPdfBookmark": {
+      "title": "CloudPdfBookmark",
+      "description": "Saved PDF page bookmark or favorite.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "pdfId": { "type": "string" },
+        "pageNumber": { "type": "integer" },
+        "label": { "type": "string" },
+        "favorite": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "pdfId", "pageNumber", "label", "favorite", "createdAt", "updatedAt"]
+    },
+    "CloudQuizAttempt": {
+      "title": "CloudQuizAttempt",
+      "description": "Completed quiz result summary.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "courseId": { "type": "string" },
+        "courseTitle": { "type": "string" },
+        "score": { "type": "integer" },
+        "totalQuestions": { "type": "integer" },
+        "durationSeconds": { "type": "integer" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "courseId", "courseTitle", "score", "totalQuestions", "durationSeconds", "createdAt"]
+    },
+    "CloudCourse": {
+      "title": "CloudCourse",
+      "description": "Admin-managed course category module.",
+      "type": "object",
+      "properties": {
+        "orderIndex": { "type": "integer" },
+        "level": { "type": "string" },
+        "titleBn": { "type": "string" },
+        "titleEn": { "type": "string" },
+        "descriptionBn": { "type": "string" },
+        "descriptionEn": { "type": "string" },
+        "iconKey": { "type": "string" },
+        "pdfStartPage": { "type": "integer" },
+        "pdfEndPage": { "type": "integer" },
+        "hasSafetyWarning": { "type": "boolean" },
+        "safetyNoticeBn": { "type": "string" },
+        "safetyNoticeEn": { "type": "string" },
+        "sourceType": { "type": "string" },
+        "published": { "type": "boolean" },
+        "createdBy": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["orderIndex", "level", "titleBn", "titleEn", "descriptionBn", "descriptionEn", "published", "createdBy", "createdAt", "updatedAt"]
+    },
+    "CloudLesson": {
+      "title": "CloudLesson",
+      "description": "Admin-managed bilingual repair lesson.",
+      "type": "object",
+      "properties": {
+        "courseId": { "type": "string" },
+        "orderIndex": { "type": "integer" },
+        "chapterNumber": { "type": "string" },
+        "titleBn": { "type": "string" },
+        "titleEn": { "type": "string" },
+        "summaryBn": { "type": "string" },
+        "summaryEn": { "type": "string" },
+        "explanationBn": { "type": "string" },
+        "explanationEn": { "type": "string" },
+        "technicalTerms": { "type": "string" },
+        "importantNotesBn": { "type": "string" },
+        "importantNotesEn": { "type": "string" },
+        "diagramType": { "type": "string" },
+        "pdfPageNumber": { "type": "integer" },
+        "hasSafetyWarning": { "type": "boolean" },
+        "safetyWarningBn": { "type": "string" },
+        "safetyWarningEn": { "type": "string" },
+        "sourceType": { "type": "string" },
+        "featured": { "type": "boolean" },
+        "published": { "type": "boolean" },
+        "createdBy": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["courseId", "orderIndex", "chapterNumber", "titleBn", "titleEn", "explanationBn", "explanationEn", "pdfPageNumber", "published", "createdBy", "createdAt", "updatedAt"]
+    },
+    "CloudQuizQuestion": {
+      "title": "CloudQuizQuestion",
+      "description": "Admin-managed MCQ quiz question.",
+      "type": "object",
+      "properties": {
+        "courseId": { "type": "string" },
+        "questionBn": { "type": "string" },
+        "questionEn": { "type": "string" },
+        "optionA": { "type": "string" },
+        "optionB": { "type": "string" },
+        "optionC": { "type": "string" },
+        "optionD": { "type": "string" },
+        "correctIndex": { "type": "integer" },
+        "explanationBn": { "type": "string" },
+        "explanationEn": { "type": "string" },
+        "sourceType": { "type": "string" },
+        "referencePage": { "type": "integer" },
+        "published": { "type": "boolean" },
+        "createdBy": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["courseId", "questionBn", "questionEn", "optionA", "optionB", "optionC", "optionD", "correctIndex", "published", "createdBy", "createdAt", "updatedAt"]
+    },
+    "CloudAnnouncement": {
+      "title": "CloudAnnouncement",
+      "description": "Admin-managed app announcement and update notice.",
+      "type": "object",
+      "properties": {
+        "titleBn": { "type": "string" },
+        "titleEn": { "type": "string" },
+        "bodyBn": { "type": "string" },
+        "bodyEn": { "type": "string" },
+        "appVersion": { "type": "string" },
+        "pdfTitle": { "type": "string" },
+        "published": { "type": "boolean" },
+        "createdBy": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["titleBn", "titleEn", "bodyBn", "bodyEn", "published", "createdBy", "createdAt", "updatedAt"]
+    },
+    "AdminMarker": {
+      "title": "AdminMarker",
+      "description": "Server-managed admin access marker document.",
+      "type": "object",
+      "properties": {
+        "role": { "type": "string" }
+      },
+      "required": ["role"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProgress" },
+      "description": "Per-user learning progress and cloud backup state"
+    },
+    "/users/{userId}/notes/{noteId}": {
+      "schema": { "$ref": "#/entities/CloudNote" },
+      "description": "User's personal study notes"
+    },
+    "/users/{userId}/pdf_bookmarks/{bookmarkId}": {
+      "schema": { "$ref": "#/entities/CloudPdfBookmark" },
+      "description": "User's saved PDF page bookmarks"
+    },
+    "/users/{userId}/quiz_attempts/{attemptId}": {
+      "schema": { "$ref": "#/entities/CloudQuizAttempt" },
+      "description": "User's quiz attempt history"
+    },
+    "/courses/{courseId}": {
+      "schema": { "$ref": "#/entities/CloudCourse" },
+      "description": "Published course categories managed by admins"
+    },
+    "/lessons/{lessonId}": {
+      "schema": { "$ref": "#/entities/CloudLesson" },
+      "description": "Published lessons managed by admins"
+    },
+    "/quizzes/{quizId}": {
+      "schema": { "$ref": "#/entities/CloudQuizQuestion" },
+      "description": "Published quiz questions managed by admins"
+    },
+    "/announcements/{announcementId}": {
+      "schema": { "$ref": "#/entities/CloudAnnouncement" },
+      "description": "Published app announcements and update notices managed by admins"
+    },
+    "/admins/{adminUid}": {
+      "schema": { "$ref": "#/entities/AdminMarker" },
+      "description": "Read-only admin role marker documents"
+    }
+  }
+}

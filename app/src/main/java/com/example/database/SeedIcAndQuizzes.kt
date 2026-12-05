@@ -1,0 +1,406 @@
+package com.example.database
+
+import com.example.domain.DailyTip
+
+object SeedIcAndQuizzes {
+
+    val ics: List<IcEntity> = listOf(
+        IcEntity(
+            id = "ic_pmic_main",
+            icName = "PM6150 / PM8150 / MT6357",
+            category = "Power IC (PMIC)",
+            mainFunctionBn = "মেইন পাওয়ার ম্যানেজমেন্ট: Buck ও LDO ভোল্টেজ তৈরি এবং ফোন বুট নিয়ন্ত্রণ।",
+            mainFunctionEn = "Main Power Management: Generates Buck & LDO rails and controls boot sequencing.",
+            relatedSectionBn = "Power Section",
+            relatedSectionEn = "Power Section",
+            explanationBn = "VPH_PWR থেকে CPU, RAM, UFS, সেন্সর এবং সিম কার্ডের জন্য স্থির ভোল্টেজ সরবরাহ করে। পাওয়ার কী (PWRKEY) ও ক্রিস্টাল এর মাধ্যমে নিয়ন্ত্রিত হয়।",
+            explanationEn = "Converts VPH_PWR into regulated Buck (0.7V–1.2V) and LDO (1.8V–3.0V) outputs for CPU, RAM, UFS, and peripherals.",
+            relatedLessonId = "lesson_07_01",
+            referencePage = 86,
+            sourceType = "PDF_CORE"
+        ),
+        IcEntity(
+            id = "ic_charging_bq",
+            icName = "BQ25601 / PMI632 / MT6371",
+            category = "Charging & Sub-PMIC",
+            mainFunctionBn = "ব্যাটারি চার্জিং, VPH_PWR জেনারেশন, OTG এবং ফ্ল্যাশ লাইট নিয়ন্ত্রণ।",
+            mainFunctionEn = "Manages battery charging, VPH_PWR system rail generation, and USB OTG.",
+            relatedSectionBn = "Charging Section",
+            relatedSectionEn = "Charging Section",
+            explanationBn = "VBUS ইনপুট নিয়ে নিরাপদ CC/CV চার্জিং কারেন্টে ব্যাটারি চার্জ করে এবং সিস্টেমের প্রধান VPH_PWR পাওয়ার লাইন তৈরি করে।",
+            explanationEn = "Regulates VBUS into safe CC/CV battery charging current and outputs the primary VPH_PWR system rail.",
+            relatedLessonId = "lesson_06_01",
+            referencePage = 47,
+            sourceType = "PDF_CORE"
+        ),
+        IcEntity(
+            id = "ic_ovp",
+            icName = "OVP IC (ET9553 / KTS1681)",
+            category = "Charging Protection",
+            mainFunctionBn = "VBUS ওভার-ভোল্টেজ সার্জ সুরক্ষা (৫.৮V–৬.৮V সীমার ওপরে কাট-অফ)।",
+            mainFunctionEn = "Over-Voltage Protection gate on VBUS protecting the Charging IC from surges.",
+            relatedSectionBn = "Charging Section",
+            relatedSectionEn = "Charging Section",
+            explanationBn = "খারাপ চার্জার বা অতিরিক্ত ভোল্টেজ আসলে নিজে অফ হয়ে মেইন চার্জিং IC ও মাদারবোর্ডকে রক্ষা করে।",
+            explanationEn = "Disconnects VBUS automatically if charger voltage spikes above safe threshold.",
+            relatedLessonId = "lesson_06_01",
+            referencePage = 40,
+            sourceType = "PDF_CORE"
+        ),
+        IcEntity(
+            id = "ic_soc_cpu",
+            icName = "SoC / CPU (Snapdragon / Helio / Exynos)",
+            category = "Processor (SoC)",
+            mainFunctionBn = "সম্পূর্ণ ফোনের মূল প্রসেসিং, ডিসপ্লে, ক্যামেরা, UFS ও I2C কন্ট্রোল।",
+            mainFunctionEn = "Central System-on-Chip handling OS execution, display, camera, UFS, and buses.",
+            relatedSectionBn = "IC Introduction & Board Repair",
+            relatedSectionEn = "IC Introduction & Board Repair",
+            explanationBn = "CPU ও GPU মিলে তৈরি। অনেক ফোনে বেসব্যান্ড প্রসেসরও এর ভেতরে থাকে এবং ওপরে PoP পদ্ধতিতে LPDDR RAM বসানো থাকে।",
+            explanationEn = "Contains application cores, GPU, memory controller, and often integrated Baseband modem.",
+            relatedLessonId = "lesson_12_01",
+            referencePage = 34,
+            sourceType = "PDF_CORE"
+        ),
+        IcEntity(
+            id = "ic_ufs",
+            icName = "UFS / eMMC Flash Storage",
+            category = "Memory & Storage",
+            mainFunctionBn = "অপারেটিং সিস্টেম, বুটলোডার, ফার্মওয়্যার ও ইউজার ডেটা সংরক্ষণ।",
+            mainFunctionEn = "Non-volatile storage for bootloader, Android OS, baseband firmware, and user data.",
+            relatedSectionBn = "IC Introduction",
+            relatedSectionEn = "IC Introduction",
+            explanationBn = "VCC (২.৮V–৩.০V) ও VCCQ (১.২V/১.৮V) পাওয়ার পায়। UFS ক্ষতিগ্রস্ত বা ড্রাই সোল্ডার হলে ফোন ৯০০৮ পোর্ট বা ডেড বুট লুপে আটকে যায়।",
+            explanationEn = "Powered by VCC (2.8V–3.0V) and VCCQ (1.2V/1.8V); failure leads to EDL 9008 mode or boot loops.",
+            relatedLessonId = "lesson_12_01",
+            referencePage = 35,
+            sourceType = "PDF_CORE"
+        ),
+        IcEntity(
+            id = "ic_audio_codec",
+            icName = "WCD9370 / AW88261 (Audio Codec & Smart PA)",
+            category = "Audio & Sound",
+            mainFunctionBn = "ডিজিটাল I2S অডিওকে অ্যানালগ স্পিকার/ইয়ারপিস ও মাইক্রোফোন সিগন্যালে রূপান্তর।",
+            mainFunctionEn = "Converts digital I2S audio streams to analog speaker, earpiece, and mic signals.",
+            relatedSectionBn = "Sound Section",
+            relatedSectionEn = "Sound Section",
+            explanationBn = "Smart PA রিংগার স্পিকার বুস্ট করে এবং Audio Codec কল, হেডসেট ও মাইক্রোফোন সিগন্যাল প্রক্রিয়াজাত করে।",
+            explanationEn = "Audio Codec handles voice/mic paths while Smart PA boosts audio output for the loudspeaker.",
+            relatedLessonId = "lesson_08_01",
+            referencePage = 53,
+            sourceType = "PDF_CORE"
+        ),
+        IcEntity(
+            id = "ic_wcn_wifi",
+            icName = "WCN3990 / MT6631 (WiFi & Bluetooth)",
+            category = "Connectivity (WiFi/BT)",
+            mainFunctionBn = "২.৪GHz ও ৫GHz WiFi, Bluetooth এবং FM/GPS সংযোগ পরিচালনা।",
+            mainFunctionEn = "Handles 2.4GHz/5GHz WiFi, Bluetooth, and wireless coexistence.",
+            relatedSectionBn = "WiFi Section",
+            relatedSectionEn = "WiFi Section",
+            explanationBn = "PMIC থেকে ১.৩V, ১.৮V, ৩.৩V পায় এবং PCIE/SDIO ইন্টারফেসে CPU-র সাথে যুক্ত থাকে।",
+            explanationEn = "Receives multi-rail LDO power and communicates with SoC over SDIO/PCIe.",
+            relatedLessonId = "lesson_09_01",
+            referencePage = 54,
+            sourceType = "PDF_CORE"
+        ),
+        IcEntity(
+            id = "ic_rf_wtr",
+            icName = "WTR2965 / SDR660 / MT6177 (RF Transceiver)",
+            category = "Network & RF",
+            mainFunctionBn = "বেসব্যান্ড ডিজিটাল সিগন্যাল ও অ্যান্টেনা অ্যানালগ RF সিগন্যালের মধ্যে রূপান্তর।",
+            mainFunctionEn = "Modulates/demodulates RF carrier signals between antennas and Baseband.",
+            relatedSectionBn = "Network Section",
+            relatedSectionEn = "Network Section",
+            explanationBn = "WTR IC-র ১.০V বা ১.৮V লাইনে সমস্যা হলে বা IC ড্রাই সোল্ডার হলে No Service সমস্যা দেখা দেয়।",
+            explanationEn = "Missing 1.0V/1.8V supply or cracked solder joints on the RF Transceiver cause No Service.",
+            relatedLessonId = "lesson_11_02",
+            referencePage = 66,
+            sourceType = "PDF_CORE"
+        ),
+        IcEntity(
+            id = "ic_pa_rf",
+            icName = "SKY77643 / QM56021 (4G/5G PA)",
+            category = "Network & RF",
+            mainFunctionBn = "আউটগোয়িং সেলুলার ট্রান্সমিট (TX) সিগন্যাল বিবর্ধন (Amplify)।",
+            mainFunctionEn = "Amplifies outgoing cellular TX RF power toward the antenna switch.",
+            relatedSectionBn = "Network Section",
+            relatedSectionEn = "Network Section",
+            explanationBn = "VPH_PWR ও VPA_APT থেকে পাওয়ার নেয়। PA শর্ট হলে ফোন প্রাইমারি লাইনে ফুল শর্ট হয় বা Emergency Calls Only দেখায়।",
+            explanationEn = "Powered by VPH_PWR and APT modulator; PA failure often causes Emergency Calls Only or primary shorts.",
+            relatedLessonId = "lesson_11_02",
+            referencePage = 69,
+            sourceType = "PDF_CORE"
+        ),
+        IcEntity(
+            id = "ic_drx",
+            icName = "DRX FEM / LNA (Diversity Receive IC)",
+            category = "Network & RF",
+            mainFunctionBn = "ডাইভার্সিটি অ্যান্টেনা থেকে দুর্বল রিসিভ (RX) সিগন্যাল ফিল্টার ও অ্যাম্পলিফাই করা।",
+            mainFunctionEn = "Diversity RX front-end module filtering and amplifying incoming cellular bands.",
+            relatedSectionBn = "Network Section",
+            relatedSectionEn = "Network Section",
+            explanationBn = "দুর্বল নেটওয়ার্ক বা কল ড্রপ এবং ম্যানুয়াল সার্চে নেটওয়ার্ক না পাওয়ার পেছনে DRX IC ও এর RFFE লাইন দায়ী হতে পারে।",
+            explanationEn = "Supports carrier aggregation and weak-signal reception via RFFE-controlled band switches.",
+            relatedLessonId = "lesson_11_02",
+            referencePage = 56,
+            sourceType = "PDF_CORE"
+        ),
+        IcEntity(
+            id = "ic_camera_pmic",
+            icName = "WL2864C / FAN53870 (Camera PMIC)",
+            category = "Camera Power",
+            mainFunctionBn = "মাল্টি-ক্যামেরার জন্য AVDD (2.8V), DVDD (1.2V), IOVDD (1.8V) সরবরাহ।",
+            mainFunctionEn = "Dedicated multi-channel LDO regulator providing clean camera sensor voltages.",
+            relatedSectionBn = "Camera Section",
+            relatedSectionEn = "Camera Section",
+            explanationBn = "I2C দ্বারা CPU থেকে কমান্ড পেয়ে কেবল ক্যামেরা অ্যাপ চালু হলে প্রয়োজনীয় LDO ভোল্টেজ অন করে।",
+            explanationEn = "Activated over I2C when the camera app opens to supply ultra-low-noise sensor rails.",
+            relatedLessonId = "lesson_10_01",
+            referencePage = 55,
+            sourceType = "PDF_CORE"
+        ),
+        IcEntity(
+            id = "ic_backlight",
+            icName = "LM3697 / KTD3137 (Backlight Driver)",
+            category = "Display & Backlight",
+            mainFunctionBn = "VPH_PWR বুস্ট করে LCD ব্যাকলাইটের জন্য ১৫V–২৮V LED_A তৈরি।",
+            mainFunctionEn = "Boosts VPH_PWR into 15V–28V constant-current LED anode drive for LCD backlights.",
+            relatedSectionBn = "Power & Display",
+            relatedSectionEn = "Power & Display",
+            explanationBn = "বুস্ট কয়েল ও শটকি ডায়োডের সাহায্যে কাজ করে। পানিতে ভিজলে ডায়োড বা LED_A লাইন শর্ট হয়ে নো-ব্যাকলাইট সমস্যা হয়।",
+            explanationEn = "Works with a boost coil and Schottky diode; corrosion often shorts the high-voltage LED_A line.",
+            relatedLessonId = "lesson_07_01",
+            referencePage = 18,
+            sourceType = "PDF_CORE"
+        )
+    )
+
+    val quizQuestions: List<QuizQuestionEntity> = listOf(
+        QuizQuestionEntity(
+            id = "q_01",
+            courseId = "course_01",
+            questionBn = "যেকোনো স্মার্টফোনের মাদারবোর্ডে কাজ শুরু করার আগে সর্বপ্রথম কোনটি করা উচিত?",
+            questionEn = "What is the very first safety step before probing or repairing a smartphone motherboard?",
+            optionA = "হট এয়ার গান চালু করা",
+            optionB = "ব্যাটারির FPC কানেক্টর বিচ্ছিন্ন করা",
+            optionC = "চার্জার প্লাগ ইন করা",
+            optionD = "সিম ট্রে খোলা",
+            correctIndex = 1,
+            explanationBn = "ব্যাটারি কানেক্টর খোলা না থাকলে টুইজার বা প্রোব দিয়ে লাইভ বোর্ডে শর্ট-সার্কিট ও অগ্নিকাণ্ডের ঝুঁকি থাকে।",
+            explanationEn = "Disconnecting the battery FPC first prevents accidental live shorts and Li-ion thermal hazards.",
+            sourceType = "ADDITIONAL_KNOWLEDGE",
+            referencePage = 1
+        ),
+        QuizQuestionEntity(
+            id = "q_02",
+            courseId = "course_02",
+            questionBn = "ডায়োড মোডে (GR টেস্ট) লাল প্রোব কোথায় ধরে কালো প্রোব দিয়ে টেস্ট পয়েন্ট মাপা হয়?",
+            questionEn = "In multimeter Diode Mode (Reverse Bias) board testing, where is the Red probe placed?",
+            optionA = "VBAT লাইনে",
+            optionB = "Ground (GND)-তে",
+            optionC = "VBUS পিনে",
+            optionD = "CPU-র ওপরে",
+            correctIndex = 1,
+            explanationBn = "রিভার্স-বায়াস ডায়োড মোডে লাল (+) প্রোব গ্রাউন্ডে (GND) এবং কালো (-) প্রোব টেস্ট পয়েন্টে ধরে ফরওয়ার্ড ড্রপ দেখা হয়।",
+            explanationEn = "Red probe goes to Ground (GND) and Black probe probes the test pad to measure diode drop.",
+            sourceType = "ADDITIONAL_KNOWLEDGE",
+            referencePage = 37
+        ),
+        QuizQuestionEntity(
+            id = "q_03",
+            courseId = "course_03",
+            questionBn = "কোন SMD কম্পোনেন্টটি সাধারণত পাওয়ার রেল ও গ্রাউন্ডের মাঝে প্যারালালে থাকে এবং শর্ট হলে পুরো লাইন ডেড করে?",
+            questionEn = "Which SMD component sits in parallel between power rails and GND and commonly causes shorts?",
+            optionA = "SMD রেজিস্টর",
+            optionB = "বাক কয়েল (Inductor)",
+            optionC = "MLCC ক্যাপাসিটর",
+            optionD = "ক্রিস্টাল অসিলেটর",
+            correctIndex = 2,
+            explanationBn = "ফিল্টারিংয়ের জন্য MLCC ক্যাপাসিটর প্যারালালে যুক্ত থাকে; এটি ইন্টারনালি শর্ট হলে পাওয়ার লাইন গ্রাউন্ড হয়ে যায়।",
+            explanationEn = "MLCC decoupling capacitors sit in parallel to GND and pull the power rail down when shorted.",
+            sourceType = "ADDITIONAL_KNOWLEDGE",
+            referencePage = 9
+        ),
+        QuizQuestionEntity(
+            id = "q_04",
+            courseId = "course_04",
+            questionBn = "DC পাওয়ার সাপ্লাইতে পাওয়ার বাটন চাপার আগেই ফুল অ্যাম্পিয়ার নিলে কী বোঝা যায়?",
+            questionEn = "High current draw on a DC bench supply BEFORE pressing the power button indicates:",
+            optionA = "সফটওয়্যার সমস্যা",
+            optionB = "প্রাইমারি লাইন (VBAT/VPH_PWR) শর্ট",
+            optionC = "মাইক্রোফোন নষ্ট",
+            optionD = "ক্যামেরা লেন্স সমস্যা",
+            correctIndex = 1,
+            explanationBn = "পাওয়ার কী না চেপেই কারেন্ট ড্র হওয়া মানে সরাসরি ব্যাটারি বা প্রাইমারি VPH_PWR লাইনে শর্ট আছে।",
+            explanationEn = "Immediate current draw without pressing PWRKEY points to a primary VBAT/VPH_PWR short.",
+            sourceType = "ADDITIONAL_KNOWLEDGE",
+            referencePage = 89
+        ),
+        QuizQuestionEntity(
+            id = "q_05",
+            courseId = "course_06",
+            questionBn = "USB Type-C পোর্টে কেবল অরিয়েন্টেশন ও PD ফাস্ট চার্জিং নেগোসিয়েশন কোন পিনে হয়?",
+            questionEn = "Which USB Type-C pins handle cable orientation and Power Delivery (PD) negotiation?",
+            optionA = "SPK_P ও SPK_N",
+            optionB = "CC1 ও CC2",
+            optionC = "SIM_CLK ও SIM_RST",
+            optionD = "AVDD ও DVDD",
+            correctIndex = 1,
+            explanationBn = "CC1 ও CC2 (Configuration Channel) পিন USB Type-C চার্জারের সাথে PD নেগোসিয়েশন ও দিক নির্ধারণ করে।",
+            explanationEn = "CC1 and CC2 pins handle USB-C orientation detection and PD voltage negotiation.",
+            sourceType = "ADDITIONAL_KNOWLEDGE",
+            referencePage = 42
+        ),
+        QuizQuestionEntity(
+            id = "q_06",
+            courseId = "course_06",
+            questionBn = "চার্জিংয়ের সময় 'Battery Temperature Too Low/High' এরর দেখানোর প্রধান কারণ কী?",
+            questionEn = "What is the primary hardware cause of a 'Battery Temperature Too Low/High' charging error?",
+            optionA = "স্পিকার তার খোলা",
+            optionB = "BAT_THERM / NTC থার্মিস্টর লাইন ওপেন বা মান পরিবর্তন",
+            optionC = "WiFi অ্যান্টেনা মিসিং",
+            optionD = "ইয়ারপিস শর্ট",
+            correctIndex = 1,
+            explanationBn = "ব্যাটারি থার্মাল লাইনে থাকা NTC থার্মিস্টর বা এর পুল-আপ সার্কিট বিচ্ছিন্ন হলে ফোন টেম্পারেচার এরর দেখায়।",
+            explanationEn = "An open BAT_THERM NTC thermistor or missing pull-up reference triggers thermal charging stops.",
+            sourceType = "ADDITIONAL_KNOWLEDGE",
+            referencePage = 49
+        ),
+        QuizQuestionEntity(
+            id = "q_07",
+            courseId = "course_07",
+            questionBn = "PMIC-র কোন সার্কিটটি কয়েলের সাহায্যে CPU-এর জন্য ০.৭V–১.২V হাই-কারেন্ট ভোল্টেজ তৈরি করে?",
+            questionEn = "Which PMIC stage uses external inductors to generate 0.7V–1.2V high-current CPU rails?",
+            optionA = "Buck Converter",
+            optionB = "OVP IC",
+            optionC = "Audio Codec",
+            optionD = "TVS Diode",
+            correctIndex = 0,
+            explanationBn = "Buck কনভার্টার বড় ইন্ডাক্টর কয়েলের মাধ্যমে VPH_PWR কমিয়ে CPU/RAM-এর জন্য উচ্চ-কারেন্ট লো ভোল্টেজ তৈরি করে।",
+            explanationEn = "Buck converters step down VPH_PWR through inductors to power high-current SoC rails.",
+            sourceType = "ADDITIONAL_KNOWLEDGE",
+            referencePage = 86
+        ),
+        QuizQuestionEntity(
+            id = "q_08",
+            courseId = "course_08",
+            questionBn = "একটি ভালো ইয়ারপিস (Receiver) স্পিকারের সাধারণ রেজিস্ট্যান্স কত হয়ে থাকে?",
+            questionEn = "What is the typical nominal resistance of a healthy smartphone earpiece receiver?",
+            optionA = "০–১ Ω",
+            optionB = "২৮–৩২ Ω",
+            optionC = "১০০ kΩ",
+            optionD = "১০ MΩ",
+            correctIndex = 1,
+            explanationBn = "রিংগার স্পিকার সাধারণত ~৮Ω এবং ইয়ারপিস রিসিভার ~২৮–৩২Ω হয়ে থাকে।",
+            explanationEn = "Earpiece receivers typically measure around 28–32 Ohms, while ringer speakers measure ~8 Ohms.",
+            sourceType = "ADDITIONAL_KNOWLEDGE",
+            referencePage = 53
+        ),
+        QuizQuestionEntity(
+            id = "q_09",
+            courseId = "course_10",
+            questionBn = "ক্যামেরা সেন্সরের ইমেজ অ্যানালগ পাওয়ার (AVDD) ও লজিক I/O পাওয়ার (IOVDD) সাধারণত কত ভোল্ট?",
+            questionEn = "What are typical voltage levels for Camera AVDD (Analog) and IOVDD (I/O)?",
+            optionA = "AVDD ~২.৮V এবং IOVDD ~১.৮V",
+            optionB = "AVDD ১২V এবং IOVDD ৫V",
+            optionC = "AVDD ০.৩V এবং IOVDD ০.৫V",
+            optionD = "AVDD ২০V এবং IOVDD ৯V",
+            correctIndex = 0,
+            explanationBn = "ক্যামেরা সেন্সরে সাধারণত AVDD ~২.৮V, IOVDD ~১.৮V এবং DVDD ~১.০৫V–১.২V ব্যবহৃত হয়।",
+            explanationEn = "Camera modules normally use ~2.8V for AVDD, ~1.8V for IOVDD, and ~1.05V–1.2V for DVDD.",
+            sourceType = "ADDITIONAL_KNOWLEDGE",
+            referencePage = 55
+        ),
+        QuizQuestionEntity(
+            id = "q_10",
+            courseId = "course_11",
+            questionBn = "ফোনে নেটওয়ার্ক অপারেটর পায় কিন্তু 'Emergency Calls Only' দেখায়—এতে কোন সেকশন বেশি সন্দেহজনক?",
+            questionEn = "If a phone detects carriers but shows 'Emergency Calls Only', which section is primarily suspect?",
+            optionA = "ট্রান্সমিট (TX) সেকশন ও PA (Power Amplifier)",
+            optionB = "চার্জিং পোর্ট",
+            optionC = "রিসিভার স্পিকার",
+            optionD = "ক্যামেরা ফ্ল্যাশ",
+            correctIndex = 0,
+            explanationBn = "অপারেটর দেখা মানে RX মোটামুটি কাজ করছে, কিন্তু রেজিস্টার হতে না পারা মানে TX পাথ (PA / APT / অ্যান্টেনা) সমস্যা।",
+            explanationEn = "Visible networks mean RX works; failure to register typically points to TX / Power Amplifier issues.",
+            sourceType = "ADDITIONAL_KNOWLEDGE",
+            referencePage = 69
+        ),
+        QuizQuestionEntity(
+            id = "q_11",
+            courseId = "course_15",
+            questionBn = "১.৮V বা CPU সেকেন্ডারি লাইনে শর্ট খুঁজতে রজিন মেথডে সর্বোচ্চ কত ভোল্ট ইনজেক্ট করা নিরাপদ?",
+            questionEn = "When locating a short on a 1.8V secondary line using rosin, what is the safe injection voltage limit?",
+            optionA = "৯V – ১২V",
+            optionB = "সর্বোচ্চ ১.০V – ১.৫V (লিমিটেড কারেন্টসহ)",
+            optionC = "৫.০V ৫A",
+            optionD = "২৪V Short Killer",
+            correctIndex = 1,
+            explanationBn = "সেকেন্ডারি লাইনের নির্ধারিত ভোল্টেজের চেয়ে বেশি ভোল্ট ইনজেক্ট করলে CPU বা IC পুড়ে যেতে পারে।",
+            explanationEn = "Never exceed the rail's rated voltage; keep injection between 1.0V–1.5V with current limiting.",
+            sourceType = "ADDITIONAL_KNOWLEDGE",
+            referencePage = 43
+        ),
+        QuizQuestionEntity(
+            id = "q_12",
+            courseId = "course_17",
+            questionBn = "BGA IC রিবলিংয়ের জন্য সাধারণত কত ডিগ্রি সেলসিয়াসের Sn63/Pb37 সোল্ডার পেস্ট ব্যবহৃত হয়?",
+            questionEn = "What melting-point solder paste (Sn63/Pb37) is standard for BGA IC reballing?",
+            optionA = "৮০°C",
+            optionB = "১৮৩°C",
+            optionC = "৪৫০°C",
+            optionD = "১০০°C",
+            correctIndex = 1,
+            explanationBn = "১৮৩°C Sn63/Pb37 ইউটেকটিক সোল্ডার পেস্ট দিয়ে সুষম ও টেকসই BGA বল তৈরি করা যায়।",
+            explanationEn = "183C Sn63/Pb37 eutectic paste melts cleanly and forms strong, uniform BGA solder balls.",
+            sourceType = "ADDITIONAL_KNOWLEDGE",
+            referencePage = 101
+        )
+    )
+
+    val dailyTips: List<DailyTip> = listOf(
+        DailyTip(
+            id = 1,
+            titleBn = "আজকের টিপস: আগে ব্যাটারি খুলুন",
+            titleEn = "Daily Tip: Disconnect Battery First",
+            bodyBn = "যেকোনো কানেক্টর খোলা বা মাল্টিমিটার দিয়ে কোল্ড টেস্ট করার আগে ব্যাটারি FPC বিচ্ছিন্ন করলে বোর্ডের ৯০% অপ্রত্যাশিত শর্ট এড়ানো যায়।",
+            bodyEn = "Disconnecting the battery FPC before touching any connector or probing prevents 90% of accidental board shorts.",
+            relatedSection = "Foundation"
+        ),
+        DailyTip(
+            id = 2,
+            titleBn = "আজকের টিপস: Fake Charging পরীক্ষা",
+            titleEn = "Daily Tip: Diagnosing Fake Charging",
+            bodyBn = "ফোন চার্জিং আইকন দেখালে কিন্তু পার্সেন্টেজ না বাড়লে প্রথমে চার্জার-অ্যাম্পিয়ার টেস্টার ও চার্জিং IC-র BOOT ক্যাপাসিটর যাচাই করুন।",
+            bodyEn = "When charging shows without percentage gain, check USB current draw and the Charging IC BOOT capacitor.",
+            relatedSection = "Charging Section"
+        ),
+        DailyTip(
+            id = 3,
+            titleBn = "আজকের টিপস: Baseband যাচাই",
+            titleEn = "Daily Tip: Checking Baseband First",
+            bodyBn = "No Service পেলে বোর্ডে হিট দেওয়ার আগে *#06# এবং Settings-এ Baseband Version আছে কি না দেখুন—এতে অপ্রয়োজনীয় PA তোলা বাঁচে।",
+            bodyEn = "Before applying hot air for No Service, check *#06# and Baseband Version to avoid unnecessary PA rework.",
+            relatedSection = "Network Section"
+        ),
+        DailyTip(
+            id = 4,
+            titleBn = "আজকের টিপস: রজিন শর্ট ডিটেকশন",
+            titleEn = "Daily Tip: Safe Rosin Short Tracing",
+            bodyBn = "শর্ট খুঁজতে উচ্চ ভোল্টেজের Short Killer না চালিয়ে DC সাপ্লাইয়ের কারেন্ট লিমিট সেট করে রজিন ধোঁয়া দিয়ে শর্ট ক্যাপাসিটর শনাক্ত করুন।",
+            bodyEn = "Use a current-limited DC bench supply with rosin vapor rather than unregulated short killers on sensitive rails.",
+            relatedSection = "Board Repair"
+        )
+    )
+
+    val announcements: List<AnnouncementEntity> = listOf(
+        AnnouncementEntity(
+            id = "ann_welcome",
+            titleBn = "Mobile Repair Academy-তে স্বাগতম!",
+            titleEn = "Welcome to Mobile Repair Academy!",
+            bodyBn = "১০৩ পৃষ্ঠার মূল গাইড 'PDF UPdate.pdf' অ্যাপের সাথেই অফলাইনে সংযুক্ত রয়েছে! পাশাপাশি IC ডেটাবেস, ইলেকট্রনিক্স ক্যালকুলেটর ও কুইজ সম্পূর্ণ সক্রিয়।",
+            bodyEn = "The complete 103-page 'PDF UPdate.pdf' manual is built in for offline study, along with IC Database, Electronics Calculators, and Quizzes.",
+            publishedAt = 1764800000000L
+        )
+    )
+}
