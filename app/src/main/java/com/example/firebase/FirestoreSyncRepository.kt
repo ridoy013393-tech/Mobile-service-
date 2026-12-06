@@ -1,7 +1,6 @@
 package com.example.firebase
 
 import android.content.Context
-import com.example.R
 import com.example.database.AnnouncementEntity
 import com.example.database.AppDatabase
 import com.example.database.CourseEntity
@@ -23,11 +22,11 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.tasks.await
 
 class FirestoreSyncRepository(
-    private val db: FirebaseFirestore,
+    private val db: FirebaseFirestore?,
     private val localDb: AppDatabase,
     private val academyRepository: AcademyRepository,
     private val prefsRepository: UserPreferencesRepository,
-    private val auth: FirebaseAuth = Firebase.auth
+    private val auth: FirebaseAuth?
 ) {
     constructor(
         context: Context,
@@ -35,29 +34,38 @@ class FirestoreSyncRepository(
         academyRepository: AcademyRepository,
         prefsRepository: UserPreferencesRepository
     ) : this(
-        db = FirebaseFirestore.getInstance(
-            context.applicationContext.getString(R.string.firestore_database_id)
-        ),
+        db = if (isFirebaseReady(context)) {
+            resolveGoogleServicesString(context, "firestore_database_id")?.let { dbId ->
+                runCatching { FirebaseFirestore.getInstance(dbId) }.getOrNull()
+            }
+        } else null,
         localDb = localDb,
         academyRepository = academyRepository,
-        prefsRepository = prefsRepository
+        prefsRepository = prefsRepository,
+        auth = if (isFirebaseReady(context)) runCatching { Firebase.auth }.getOrNull() else null
     )
 
+    private fun requireFirestore(): FirebaseFirestore {
+        return db ?: throw IllegalStateException("Cloud sync unavailable: google-services.json is missing in this build.")
+    }
+
     private fun requireUserId(): String {
-        return auth.currentUser?.uid
+        return auth?.currentUser?.uid
             ?: throw IllegalStateException("User must be signed in with Google before syncing.")
     }
 
     suspend fun syncAllUserAndPublicContent(): Result<String> {
-        val uid = auth.currentUser?.uid
+        val firestore = db
+            ?: return Result.failure(IllegalStateException("Cloud sync unavailable: google-services.json is missing in this build."))
+        val uid = auth?.currentUser?.uid
             ?: return Result.failure(IllegalStateException("Sign in with Google to sync cloud data."))
 
         return try {
             // 1. Push & pull user progress (duplicate-free deterministic IDs)
-            syncUserProgress(uid)
-            syncNotes(uid)
-            syncPdfBookmarks(uid)
-            syncQuizAttempts(uid)
+            syncUserProgress(firestore, uid)
+            syncNotes(firestore, uid)
+            syncPdfBookmarks(firestore, uid)
+            syncQuizAttempts(firestore, uid)
 
             // 2. Pull published cloud updates (strictly filtered by published == true to match rules)
             pullPublishedContent()
@@ -72,9 +80,9 @@ class FirestoreSyncRepository(
         }
     }
 
-    private suspend fun syncUserProgress(uid: String) {
+    private suspend fun syncUserProgress(firestore: FirebaseFirestore, uid: String) {
         val path = "users/$uid"
-        val docRef = db.collection("users").document(uid)
+        val docRef = firestore.collection("users").document(uid)
         val settings = prefsRepository.userSettings.first()
         val allLessons = localDb.lessonDao().getAllLessonsOnce()
         val localCompleted = allLessons.filter { it.isCompleted }.map { it.id }.take(500)
@@ -105,7 +113,7 @@ class FirestoreSyncRepository(
             prefsRepository.addStudySeconds(mergedStudySeconds - settings.totalStudySeconds)
         }
 
-        val displayName = (auth.currentUser?.displayName?.takeIf { it.isNotBlank() } ?: "Learner").take(100)
+        val displayName = (auth?.currentUser?.displayName?.takeIf { it.isNotBlank() } ?: "Learner").take(100)
 
         if (!snapshot.exists()) {
             val createMap = mapOf(
@@ -132,8 +140,8 @@ class FirestoreSyncRepository(
         }
     }
 
-    private suspend fun syncNotes(uid: String) {
-        val colRef = db.collection("users").document(uid).collection("notes")
+    private suspend fun syncNotes(firestore: FirebaseFirestore, uid: String) {
+        val colRef = firestore.collection("users").document(uid).collection("notes")
         val remoteSnap = colRef.get().await()
         val remoteNotes = remoteSnap.toObjects(CloudNoteDoc::class.java, DocumentSnapshot.ServerTimestampBehavior.ESTIMATE)
         val localNotes = localDb.notesDao().observeAllNotes().first()
@@ -191,8 +199,8 @@ class FirestoreSyncRepository(
         }
     }
 
-    private suspend fun syncPdfBookmarks(uid: String) {
-        val colRef = db.collection("users").document(uid).collection("pdf_bookmarks")
+    private suspend fun syncPdfBookmarks(firestore: FirebaseFirestore, uid: String) {
+        val colRef = firestore.collection("users").document(uid).collection("pdf_bookmarks")
         val remoteSnap = colRef.get().await()
         val remoteList = remoteSnap.toObjects(CloudPdfBookmarkDoc::class.java, DocumentSnapshot.ServerTimestampBehavior.ESTIMATE)
         val localList = localDb.pdfDao().observeAllPdfBookmarks().first()
@@ -231,8 +239,8 @@ class FirestoreSyncRepository(
         }
     }
 
-    private suspend fun syncQuizAttempts(uid: String) {
-        val colRef = db.collection("users").document(uid).collection("quiz_attempts")
+    private suspend fun syncQuizAttempts(firestore: FirebaseFirestore, uid: String) {
+        val colRef = firestore.collection("users").document(uid).collection("quiz_attempts")
         val remoteSnap = colRef.get().await()
         val remoteList = remoteSnap.toObjects(CloudQuizAttemptDoc::class.java, DocumentSnapshot.ServerTimestampBehavior.ESTIMATE)
         val localList = localDb.quizDao().observeQuizAttempts().first()
@@ -272,10 +280,11 @@ class FirestoreSyncRepository(
     }
 
     suspend fun deleteNoteFromCloud(noteId: String): Result<Unit> {
-        val uid = auth.currentUser?.uid ?: return Result.success(Unit)
+        val firestore = db ?: return Result.success(Unit)
+        val uid = auth?.currentUser?.uid ?: return Result.success(Unit)
         val path = "users/$uid/notes/$noteId"
         return try {
-            db.collection("users").document(uid).collection("notes").document(noteId).delete().await()
+            firestore.collection("users").document(uid).collection("notes").document(noteId).delete().await()
             Result.success(Unit)
         } catch (e: CancellationException) {
             throw e
@@ -286,9 +295,10 @@ class FirestoreSyncRepository(
     }
 
     suspend fun pullPublishedContent(): Result<Unit> {
-        requireUserId()
         return try {
-            val coursesSnap = db.collection("courses").whereEqualTo("published", true).get().await()
+            val firestore = requireFirestore()
+            requireUserId()
+            val coursesSnap = firestore.collection("courses").whereEqualTo("published", true).get().await()
             val cloudCourses = coursesSnap.toObjects(CloudCourseDoc::class.java, DocumentSnapshot.ServerTimestampBehavior.ESTIMATE)
                 .map {
                     CourseEntity(
@@ -310,7 +320,7 @@ class FirestoreSyncRepository(
                 }
             academyRepository.mergeCloudCourses(cloudCourses)
 
-            val lessonsSnap = db.collection("lessons").whereEqualTo("published", true).get().await()
+            val lessonsSnap = firestore.collection("lessons").whereEqualTo("published", true).get().await()
             val cloudLessons = lessonsSnap.toObjects(CloudLessonDoc::class.java, DocumentSnapshot.ServerTimestampBehavior.ESTIMATE)
                 .map {
                     LessonEntity(
@@ -339,7 +349,7 @@ class FirestoreSyncRepository(
                 }
             academyRepository.mergeCloudLessons(cloudLessons)
 
-            val quizSnap = db.collection("quizzes").whereEqualTo("published", true).get().await()
+            val quizSnap = firestore.collection("quizzes").whereEqualTo("published", true).get().await()
             val cloudQuizzes = quizSnap.toObjects(CloudQuizQuestionDoc::class.java, DocumentSnapshot.ServerTimestampBehavior.ESTIMATE)
                 .map {
                     QuizQuestionEntity(
@@ -360,7 +370,7 @@ class FirestoreSyncRepository(
                 }
             academyRepository.mergeCloudQuizzes(cloudQuizzes)
 
-            val annSnap = db.collection("announcements").whereEqualTo("published", true).get().await()
+            val annSnap = firestore.collection("announcements").whereEqualTo("published", true).get().await()
             val cloudAnns = annSnap.toObjects(CloudAnnouncementDoc::class.java, DocumentSnapshot.ServerTimestampBehavior.ESTIMATE)
                 .map {
                     AnnouncementEntity(

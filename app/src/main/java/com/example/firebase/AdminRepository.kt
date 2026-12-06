@@ -1,7 +1,6 @@
 package com.example.firebase
 
 import android.content.Context
-import com.example.R
 import com.example.database.AnnouncementEntity
 import com.example.database.CourseEntity
 import com.example.database.LessonEntity
@@ -17,29 +16,37 @@ import kotlinx.coroutines.tasks.await
 import java.util.UUID
 
 class AdminRepository(
-    private val db: FirebaseFirestore,
+    private val db: FirebaseFirestore?,
     private val academyRepository: AcademyRepository,
-    private val auth: FirebaseAuth = Firebase.auth
+    private val auth: FirebaseAuth?
 ) {
     constructor(context: Context, academyRepository: AcademyRepository) : this(
-        db = FirebaseFirestore.getInstance(
-            context.applicationContext.getString(R.string.firestore_database_id)
-        ),
-        academyRepository = academyRepository
+        db = if (isFirebaseReady(context)) {
+            resolveGoogleServicesString(context, "firestore_database_id")?.let { dbId ->
+                runCatching { FirebaseFirestore.getInstance(dbId) }.getOrNull()
+            }
+        } else null,
+        academyRepository = academyRepository,
+        auth = if (isFirebaseReady(context)) runCatching { Firebase.auth }.getOrNull() else null
     )
 
+    private fun requireFirestore(): FirebaseFirestore {
+        return db ?: throw IllegalStateException("Cloud admin unavailable: google-services.json is missing in this build.")
+    }
+
     private fun requireUid(): String {
-        return auth.currentUser?.uid
+        return auth?.currentUser?.uid
             ?: throw IllegalStateException("Google Sign-In required for admin operations.")
     }
 
     suspend fun verifyIsAdmin(): Boolean {
-        val user = auth.currentUser ?: return false
+        val user = auth?.currentUser ?: return false
         if (user.email == "mehedi0169019@gmail.com" && user.isEmailVerified) {
             return true
         }
+        val firestore = db ?: return false
         return try {
-            val snap = db.collection("admins").document(user.uid).get().await()
+            val snap = firestore.collection("admins").document(user.uid).get().await()
             snap.exists()
         } catch (e: CancellationException) {
             throw e
@@ -50,12 +57,13 @@ class AdminRepository(
     }
 
     suspend fun saveAdminCourse(course: CourseEntity, published: Boolean): Result<Unit> {
-        val uid = auth.currentUser?.uid ?: return Result.failure(IllegalStateException("Not signed in"))
+        val uid = auth?.currentUser?.uid ?: return Result.failure(IllegalStateException("Not signed in"))
         val docId = course.id.ifBlank { "course_${UUID.randomUUID().toString().take(8)}" }
         val path = "courses/$docId"
         return try {
+            val firestore = requireFirestore()
             requireUid()
-            val docRef = db.collection("courses").document(docId)
+            val docRef = firestore.collection("courses").document(docId)
             val exists = docRef.get().await().exists()
             if (!exists) {
                 docRef.set(
@@ -111,12 +119,13 @@ class AdminRepository(
     }
 
     suspend fun saveAdminLesson(lesson: LessonEntity, published: Boolean): Result<Unit> {
-        val uid = auth.currentUser?.uid ?: return Result.failure(IllegalStateException("Not signed in"))
+        val uid = auth?.currentUser?.uid ?: return Result.failure(IllegalStateException("Not signed in"))
         val docId = lesson.id.ifBlank { "lesson_${UUID.randomUUID().toString().take(8)}" }
         val path = "lessons/$docId"
         return try {
+            val firestore = requireFirestore()
             requireUid()
-            val docRef = db.collection("lessons").document(docId)
+            val docRef = firestore.collection("lessons").document(docId)
             val exists = docRef.get().await().exists()
             if (!exists) {
                 docRef.set(
@@ -186,8 +195,9 @@ class AdminRepository(
     suspend fun deleteAdminLesson(lessonId: String): Result<Unit> {
         val path = "lessons/$lessonId"
         return try {
+            val firestore = requireFirestore()
             requireUid()
-            db.collection("lessons").document(lessonId).delete().await()
+            firestore.collection("lessons").document(lessonId).delete().await()
             academyRepository.deleteLocalLesson(lessonId)
             Result.success(Unit)
         } catch (e: CancellationException) {
@@ -199,12 +209,13 @@ class AdminRepository(
     }
 
     suspend fun saveAdminQuiz(question: QuizQuestionEntity, published: Boolean): Result<Unit> {
-        val uid = auth.currentUser?.uid ?: return Result.failure(IllegalStateException("Not signed in"))
+        val uid = auth?.currentUser?.uid ?: return Result.failure(IllegalStateException("Not signed in"))
         val docId = question.id.ifBlank { "q_${UUID.randomUUID().toString().take(8)}" }
         val path = "quizzes/$docId"
         return try {
+            val firestore = requireFirestore()
             requireUid()
-            val docRef = db.collection("quizzes").document(docId)
+            val docRef = firestore.collection("quizzes").document(docId)
             val exists = docRef.get().await().exists()
             if (!exists) {
                 docRef.set(
@@ -260,8 +271,9 @@ class AdminRepository(
     suspend fun deleteAdminQuiz(quizId: String): Result<Unit> {
         val path = "quizzes/$quizId"
         return try {
+            val firestore = requireFirestore()
             requireUid()
-            db.collection("quizzes").document(quizId).delete().await()
+            firestore.collection("quizzes").document(quizId).delete().await()
             academyRepository.deleteLocalQuiz(quizId)
             Result.success(Unit)
         } catch (e: CancellationException) {
@@ -282,12 +294,13 @@ class AdminRepository(
         pdfTitle: String?,
         published: Boolean
     ): Result<Unit> {
-        val uid = auth.currentUser?.uid ?: return Result.failure(IllegalStateException("Not signed in"))
+        val uid = auth?.currentUser?.uid ?: return Result.failure(IllegalStateException("Not signed in"))
         val docId = id?.takeIf { it.isNotBlank() } ?: "ann_${UUID.randomUUID().toString().take(8)}"
         val path = "announcements/$docId"
         return try {
+            val firestore = requireFirestore()
             requireUid()
-            val docRef = db.collection("announcements").document(docId)
+            val docRef = firestore.collection("announcements").document(docId)
             val exists = docRef.get().await().exists()
             if (!exists) {
                 val createMap = mapOf<String, Any?>(

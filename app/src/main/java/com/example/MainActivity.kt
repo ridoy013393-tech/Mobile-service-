@@ -21,7 +21,9 @@ import com.example.repository.AcademyRepository
 import com.example.repository.UserPreferencesRepository
 import com.example.theme.MobileRepairAcademyTheme
 import com.google.firebase.Firebase
+import com.google.firebase.FirebaseApp
 import com.google.firebase.auth.auth
+import kotlinx.coroutines.flow.flowOf
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -45,8 +47,16 @@ class MainActivity : ComponentActivity() {
         setContent {
             val viewModel: AcademyViewModel = viewModel(factory = factory)
             val userSettings by viewModel.userSettings.collectAsStateWithLifecycle()
-            val authFlow = remember { Firebase.auth.authStateFlow() }
-            val currentUser by authFlow.collectAsStateWithLifecycle(initialValue = Firebase.auth.currentUser)
+            val isFirebaseReady = remember {
+                runCatching { FirebaseApp.getApps(appContext).isNotEmpty() }.getOrDefault(false)
+            }
+            val authFlow = remember(isFirebaseReady) {
+                if (isFirebaseReady) Firebase.auth.authStateFlow() else flowOf(null)
+            }
+            val initialUser = remember(isFirebaseReady) {
+                if (isFirebaseReady) runCatching { Firebase.auth.currentUser }.getOrNull() else null
+            }
+            val currentUser by authFlow.collectAsStateWithLifecycle(initialValue = initialUser)
 
             MobileRepairAcademyTheme(themePreference = userSettings.themePreference) {
                 AcademyNavGraph(
